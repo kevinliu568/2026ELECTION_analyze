@@ -1,8 +1,8 @@
 (function () {
   const { layouts, comparePhases, motions, refs } = window.ELECTION_DATA;
 
-  const thumbPath = (file) => "assets/thumbs/" + encodeURIComponent(file.replace(/\.png$/i, ".jpg"));
-  const fullPath = (file) => "assets/pngs/" + encodeURIComponent(file);
+  const thumbPath = (file) => "assets/img/" + encodeURIComponent(file.replace(/\.png$/i, ".webp"));
+  const fullPath = (file) => "assets/img/" + encodeURIComponent(file.replace(/\.png$/i, ".webp"));
 
   // ==================== PRESENTATION MODE ====================
   const presentBtn = document.getElementById("presentBtn");
