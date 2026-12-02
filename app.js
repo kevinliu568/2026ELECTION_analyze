@@ -1,8 +1,10 @@
 (function () {
   const { layouts, comparePhases, motions, refs } = window.ELECTION_DATA;
 
-  const thumbPath = (file) => "assets/img/" + encodeURIComponent(file.replace(/\.png$/i, ".webp"));
-  const fullPath = (file) => "assets/img/" + encodeURIComponent(file.replace(/\.png$/i, ".webp"));
+  const thumbUrl = (driveId) => "https://lh3.googleusercontent.com/d/" + driveId + "=w960";
+  const fullUrl = (driveId) => "https://lh3.googleusercontent.com/d/" + driveId + "=s0";
+  const driveViewUrl = (driveId) => "https://drive.google.com/file/d/" + driveId + "/view";
+  const drivePreviewUrl = (driveId) => "https://drive.google.com/file/d/" + driveId + "/preview";
 
   // ==================== PRESENTATION MODE ====================
   const presentBtn = document.getElementById("presentBtn");
@@ -20,7 +22,7 @@
   // ==================== SIDE-BY-SIDE COMPARISON ====================
   const phaseTabsEl = document.getElementById("phaseTabs");
   const compareGridEl = document.getElementById("compareGrid");
-  let activePhaseId = comparePhases[1].id; // Default to 黃金開票期
+  let activePhaseId = comparePhases[1].id;
 
   function renderCompare() {
     phaseTabsEl.innerHTML = comparePhases
@@ -36,7 +38,7 @@
         (it) => `
         <article class="compare-card">
           <div class="compare-img-wrap" data-open-file="${it.file}">
-            <img src="${thumbPath(it.file)}" alt="${it.title}" loading="lazy" />
+            <img src="${thumbUrl(it.driveId)}" alt="${it.title}" loading="lazy" referrerpolicy="no-referrer" />
             <span class="compare-channel-badge">${it.channel}</span>
           </div>
           <div class="compare-body">
@@ -63,7 +65,7 @@
     });
   }
 
-  // ==================== 41-LAYOUT FILTERABLE GALLERY ====================
+  // ==================== 49-LAYOUT FILTERABLE GALLERY ====================
   const channels = ["全部", "東森 2026", "東森 2024", "TVBS 2026", "TVBS 2024", "三立 2024"];
   const cats = ["全部", "總統", "縣市長", "立委", "地圖版圖", "議員公投", "L型廣告", "開票前後"];
   let selChannel = "全部";
@@ -121,14 +123,14 @@
       return okCh && okCat && okQ;
     });
 
-    galleryCountEl.textContent = `顯示 ${currentFiltered.length} / ${layouts.length} 套鏡面（點擊任意卡片可全螢幕檢視原圖與解析）`;
+    galleryCountEl.textContent = `顯示 ${currentFiltered.length} / ${layouts.length} 套鏡面（直連 Google 雲端無損 1080p 原圖，點擊全螢幕檢視）`;
 
     galleryGridEl.innerHTML = currentFiltered
       .map(
         (item, i) => `
         <article class="gallery-card" data-gidx="${i}">
           <div class="gallery-thumb">
-            <img src="${thumbPath(item.file)}" alt="${item.title}" loading="lazy" />
+            <img src="${thumbUrl(item.driveId)}" alt="${item.title}" loading="lazy" referrerpolicy="no-referrer" />
             <div class="gallery-tag-top">
               <span class="g-badge">${item.channel}</span>
               <span class="g-badge red">${item.cat}</span>
@@ -154,7 +156,6 @@
     renderGallery();
   });
 
-  // Quick-jump channel strip cards
   document.querySelectorAll("[data-jump-channel]").forEach((el) => {
     el.addEventListener("click", () => {
       selChannel = el.dataset.jumpChannel;
@@ -165,17 +166,15 @@
     });
   });
 
-  // ==================== MOTION & REFERENCE VIDEOS ====================
-  function renderVideoGrid(containerId, items, folder, darkCard) {
+  // ==================== MOTION & REFERENCE VIDEOS (GOOGLE DRIVE HD IFRAME) ====================
+  function renderVideoGrid(containerId, items, darkCard) {
     const el = document.getElementById(containerId);
     el.innerHTML = items
       .map(
-        (v, idx) => `
+        (v) => `
         <article class="video-card ${darkCard ? "bento-dark" : "bento-light"}" style="border:1px solid ${darkCard ? "rgba(255,255,255,.12)" : "rgba(17,18,22,.1)"}">
           <div class="video-player-wrap">
-            <video id="${containerId}-v-${idx}" controls playsinline preload="metadata" loop>
-              <source src="assets/${folder}/${encodeURIComponent(v.file)}" type="video/mp4" />
-            </video>
+            <iframe src="${drivePreviewUrl(v.driveId)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${v.title}"></iframe>
           </div>
           <div class="video-meta">
             <div class="video-meta-top">
@@ -183,7 +182,7 @@
               <div style="display:flex; gap:6px; align-items:center;">
                 ${v.tag ? `<span class="g-badge red">${v.tag}</span>` : ""}
                 <span class="g-badge">${v.duration}</span>
-                <button class="speed-toggle" data-vid="${containerId}-v-${idx}" type="button">1.0x</button>
+                <a class="drive-open-link" href="${driveViewUrl(v.driveId)}" target="_blank" rel="noopener">雲端原檔 ↗</a>
               </div>
             </div>
             <p>${v.desc}</p>
@@ -192,25 +191,9 @@
         </article>`
       )
       .join("");
-
-    el.querySelectorAll(".speed-toggle").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const video = document.getElementById(btn.dataset.vid);
-        if (!video) return;
-        if (video.playbackRate === 1) {
-          video.playbackRate = 0.5;
-          btn.textContent = "0.5x 慢速";
-          btn.classList.add("slow");
-        } else {
-          video.playbackRate = 1;
-          btn.textContent = "1.0x";
-          btn.classList.remove("slow");
-        }
-      });
-    });
   }
 
-  // ==================== LIGHTBOX ====================
+  // ==================== LIGHTBOX (100% UNCOMPRESSED =s0 PNG) ====================
   const lb = document.getElementById("lightbox");
   const lbImg = document.getElementById("lbImg");
   const lbTags = document.getElementById("lbTags");
@@ -225,17 +208,19 @@
   function renderLightbox() {
     const item = lbList[lbIndex];
     if (!item) return;
-    lbImg.src = fullPath(item.file);
+    lbImg.referrerPolicy = "no-referrer";
+    lbImg.src = fullUrl(item.driveId);
     lbImg.alt = item.title;
     lbTags.innerHTML = `
       <span class="g-badge">${item.channel}</span>
       <span class="g-badge red">${item.cat}</span>
       <span class="g-badge" style="background:#272830">${item.phase}</span>
+      <a class="drive-open-link" href="${driveViewUrl(item.driveId)}" target="_blank" rel="noopener">雲端無損原圖 ↗</a>
     `;
     lbTitle.textContent = item.title;
     lbDesc.textContent = item.desc;
     lbAnalysis.textContent = item.analysis;
-    lbCounter.textContent = `第 ${lbIndex + 1} / ${lbList.length} 張（鍵盤 ← / → 切換，ESC 關閉）`;
+    lbCounter.textContent = `第 ${lbIndex + 1} / ${lbList.length} 張（原生無壓縮 1080p PNG｜鍵盤 ← / → 切換，ESC 關閉）`;
   }
 
   function openLightbox(list, idx) {
@@ -276,10 +261,9 @@
     }
   });
 
-  // Init all sections
   renderCompare();
   renderFilters();
   renderGallery();
-  renderVideoGrid("motionGrid", motions, "motions", true);
-  renderVideoGrid("refGrid", refs, "refs", false);
+  renderVideoGrid("motionGrid", motions, true);
+  renderVideoGrid("refGrid", refs, false);
 })();

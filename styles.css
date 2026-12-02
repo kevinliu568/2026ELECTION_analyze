@@ -1175,3 +1175,7 @@ body.present-mode .gallery-grid {
     display: none;
   }
 }
+
+.video-player-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+.drive-open-link { display: inline-flex; align-items: center; gap: 5px; background: #111216; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.drive-open-link:hover { background: var(--crimson); border-color: var(--crimson); }
